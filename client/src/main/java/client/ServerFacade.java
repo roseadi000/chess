@@ -1,6 +1,9 @@
 package client;
 
+import chess.ChessBoard;
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import com.google.gson.Gson;
 import exceptions.GameNotFoundException;
 import request.*;
@@ -13,6 +16,8 @@ import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Collection;
+import java.util.List;
 import java.util.Scanner;
 
 public class ServerFacade {
@@ -23,6 +28,7 @@ public class ServerFacade {
     private States state;
     private String authToken;
     private Integer gameID;
+    private ChessGame game;
 
     public ServerFacade(Integer port) {
         this.port = port;
@@ -31,6 +37,7 @@ public class ServerFacade {
         this.state = States.LOGGED_OUT;
         this.authToken = "";
         this.gameID = null;
+        this.game = new ChessGame();
     }
 
     public void run() {
@@ -45,13 +52,15 @@ public class ServerFacade {
                     var input = ui.postlogin(scanner);
                     evalPostloginCommand(parser.evalInput(input), input);
                 } else if (state == States.PLAYING_WHITE) {
-                    ui.displayChessBoardWhite(new ChessGame().getBoard());
-                    state = States.LOGGED_IN;
+                    var input = ui.postlogin(scanner);
+                    evalPlayingGameCommand(parser.evalInput(input), input);
                 } else if (state == States.PLAYING_BLACK) {
-                    ui.displayChessBoardBlack(new ChessGame().getBoard());
+                    ChessGame game = new ChessGame();
+                    ui.displayChessBoardBlack(game.getBoard(), List.of());
                     state = States.LOGGED_IN;
                 } else if(state == States.OBSERVING){
-                    ui.displayChessBoardWhite(new ChessGame().getBoard());
+                    ChessGame game = new ChessGame();
+                    ui.displayChessBoardWhite(game.getBoard(), List.of());
                     state = States.LOGGED_IN;
                 }
             } catch (Exception e) {
@@ -234,6 +243,18 @@ public class ServerFacade {
             return result;
         }
 
+        public String highlightValidMoves(ChessPosition pos){
+            Collection<ChessMove> moves = game.validMoves(pos);
+            if(state == States.PLAYING_WHITE){
+                ui.displayChessBoardWhite(game.getBoard(), moves);
+            }
+            else{
+                ui.displayChessBoardBlack(game.getBoard(), moves);
+            }
+
+            return "Highlighted Valid Moves";
+        }
+
         private void evalPreloginCommand(CommandParser.InputCommands command, String[] input){
             String result = "";
             if(command == CommandParser.InputCommands.HELP){
@@ -302,6 +323,43 @@ public class ServerFacade {
             ui.printMessage(result);
         }
 
+        private void evalPlayingGameCommand(CommandParser.InputCommands command, String[] input){
+            String result = "";
+            if (command == CommandParser.InputCommands.HELP){
+                result = """
+                        redraw - Redraws the board
+                        leave - leave the game
+                        make_move <move> - make a move
+                        resign - Forfeit the game
+                        highlight <piece> - highlights legal moves for a specific piece""";
+            }
+            else if(command == CommandParser.InputCommands.REDRAW_CHESS_BOARD){
+                //add redraw board functionality (ws)
+                result = "Updated board";
+            }
+            else if(command == CommandParser.InputCommands.LEAVE){
+                //add leave functionality (ws)
+                result = "Successfully left the game";
+            }
+            else if(command == CommandParser.InputCommands.MAKE_MOVE){
+                //add make move functionality (ws)
+                result = "";
+            }
+            else if(command == CommandParser.InputCommands.RESIGN){
+                //add resign functionality (ws)
+                result = "Resigned";
+            }
+            else if(command == CommandParser.InputCommands.HIGHLIGHT_LEGAL_MOVE){
+                try {
+                    ChessPosition pos = new CommandParser().evalChessPosition(input[1]);
+                    result = highlightValidMoves(pos);
+                } catch (Exception e){
+                    result = e.getMessage();
+                }
+            }
+            ui.printMessage(result);
+        }
+
         private String evalErrorCode(HttpResponse<String> response){
             ErrorResult error = new Gson().fromJson(response.body(), ErrorResult.class);
             return error.message();
@@ -331,6 +389,8 @@ public class ServerFacade {
         private void setGameColorState(String color){
             if(color.equals("WHITE")){
                 state = States.PLAYING_WHITE;
+                ChessGame game = new ChessGame();
+                ui.displayChessBoardWhite(game.getBoard(), List.of());
             }
             else{
                 state = States.PLAYING_BLACK;
@@ -359,4 +419,5 @@ public class ServerFacade {
                 throw new GameNotFoundException("There are no active games. Use 'create' to create a game");
             }
         }
+
 }

@@ -1,17 +1,21 @@
 package ui;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import result.ListGamesResult;
 import result.ListGamesResultList;
 
+import java.util.Collection;
 import java.util.Scanner;
 
 import static ui.EscapeSequences.*;
 
 public class UI {
+
+    public enum Squares {
+        NONE,
+        MOVE_HIGHLIGHT,
+        CURRENT_HIGHLIGHT
+    }
 
     public String[] prelogin(Scanner scanner) {
         System.out.println("Welcome to Chess CLI. Type 'help' to get started");
@@ -28,7 +32,7 @@ public class UI {
         return result;
     }
 
-    public void displayChessBoardWhite(ChessBoard board){
+    public String displayChessBoardWhite(ChessBoard board, Collection<ChessMove> moves){
         String chessBoardEdge = "\u001b[30;103;1m\u2003      " +
                 "a\u2003   b\u2003   c\u2003   d\u2003   e\u2003   f\u2003   g\u2003   h       \u001b[0m\n";
         int colorNum = 1;
@@ -36,7 +40,7 @@ public class UI {
         for(int r = 8; r > 0; r--){
             chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m", r));
             for(int c = 1; c < 9; c++){
-                chessBoard.append(getRowDisplay(board, colorNum, r, c));
+                chessBoard.append(getRowDisplay(board, colorNum, r, c, moves));
                 colorNum++;
             }
             chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m\n", r));
@@ -45,9 +49,10 @@ public class UI {
         chessBoard.append(chessBoardEdge);
 
         System.out.println(chessBoard);
+        return String.valueOf(chessBoard);
     }
 
-    public void displayChessBoardBlack(ChessBoard board){
+    public void displayChessBoardBlack(ChessBoard board, Collection<ChessMove> moves){
         String chessBoardEdge = "\u001b[30;103;1m\u2003      " +
                 "h\u2003   g\u2003   f\u2003   e\u2003   d\u2003   c\u2003   b\u2003   a       \u001b[0m\n";
         int colorNum = 1;
@@ -55,7 +60,7 @@ public class UI {
         for(int r = 1; r < 9; r++){
             chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m", r));
             for(int c = 8; c > 0; c--){
-                chessBoard.append(getRowDisplay(board, colorNum, r, c));
+                chessBoard.append(getRowDisplay(board, colorNum, r, c, moves));
                 colorNum++;
             }
             chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m\n", r));
@@ -66,16 +71,33 @@ public class UI {
         System.out.println(chessBoard);
     }
 
-    private String getRowDisplay(ChessBoard board, int colorNum, int r, int c){
+    private String getRowDisplay(ChessBoard board, int colorNum, int r, int c, Collection<ChessMove> moves){
         ChessPiece piece = board.getPiece(new ChessPosition(r, c));
         String pieceCode = getChessPieceCode(piece);
         int pieceColorCode = 0;
         int squareColorCode = 0;
+        Squares square = findValidMoves(moves, new ChessPosition(r, c));
         if(colorNum % 2 != 0) {
-            squareColorCode = 105;
+            if(square == Squares.MOVE_HIGHLIGHT){
+                squareColorCode = 103;
+            }
+            else if(square == Squares.CURRENT_HIGHLIGHT){
+                squareColorCode = 104;
+            }
+            else {
+                squareColorCode = 105;
+            }
         }
         else{
-            squareColorCode = 100;
+            if(square == Squares.MOVE_HIGHLIGHT){
+                squareColorCode = 43;
+            }
+            else if(square == Squares.CURRENT_HIGHLIGHT){
+                squareColorCode = 104;
+            }
+            else {
+                squareColorCode = 100;
+            }
         }
         if(piece != null) {
             if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
@@ -154,6 +176,18 @@ public class UI {
             }
             return BLACK_ROOK;
         }
+    }
+
+    private Squares findValidMoves(Collection<ChessMove> moves, ChessPosition pos){
+        for(ChessMove move : moves){
+            if(move.getEndPosition().equals(pos)){
+                return Squares.MOVE_HIGHLIGHT;
+            }
+            else if(move.getStartPosition().equals(pos)){
+                return Squares.CURRENT_HIGHLIGHT;
+            }
+        }
+        return Squares.NONE;
     }
 
 }
