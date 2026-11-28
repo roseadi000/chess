@@ -32,7 +32,7 @@ public class UI {
         return result;
     }
 
-    public String displayChessBoardWhite(ChessBoard board, Collection<ChessMove> moves){
+    public void displayChessBoardWhite(ChessBoard board, Collection<ChessMove> moves){
         String chessBoardEdge = "\u001b[30;103;1m\u2003      " +
                 "a\u2003   b\u2003   c\u2003   d\u2003   e\u2003   f\u2003   g\u2003   h       \u001b[0m\n";
         int colorNum = 1;
@@ -49,7 +49,6 @@ public class UI {
         chessBoard.append(chessBoardEdge);
 
         System.out.println(chessBoard);
-        return String.valueOf(chessBoard);
     }
 
     public void displayChessBoardBlack(ChessBoard board, Collection<ChessMove> moves){
@@ -75,7 +74,7 @@ public class UI {
         ChessPiece piece = board.getPiece(new ChessPosition(r, c));
         String pieceCode = getChessPieceCode(piece);
         int pieceColorCode = 0;
-        int squareColorCode = 0;
+        int squareColorCode;
         Squares square = findValidMoves(moves, new ChessPosition(r, c));
         if(colorNum % 2 != 0) {
             if(square == Squares.MOVE_HIGHLIGHT){

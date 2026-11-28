@@ -6,6 +6,7 @@ import chess.ChessMove;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import exceptions.GameNotFoundException;
+import exceptions.InvalidInputException;
 import request.*;
 import result.*;
 import ui.UI;
@@ -55,9 +56,8 @@ public class ServerFacade {
                     var input = ui.postlogin(scanner);
                     evalPlayingGameCommand(parser.evalInput(input), input);
                 } else if (state == States.PLAYING_BLACK) {
-                    ChessGame game = new ChessGame();
-                    ui.displayChessBoardBlack(game.getBoard(), List.of());
-                    state = States.LOGGED_IN;
+                    var input = ui.postlogin(scanner);
+                    evalPlayingGameCommand(parser.evalInput(input), input);
                 } else if(state == States.OBSERVING){
                     ChessGame game = new ChessGame();
                     ui.displayChessBoardWhite(game.getBoard(), List.of());
@@ -244,15 +244,29 @@ public class ServerFacade {
         }
 
         public String highlightValidMoves(ChessPosition pos){
+            String result = "";
             Collection<ChessMove> moves = game.validMoves(pos);
             if(state == States.PLAYING_WHITE){
-                ui.displayChessBoardWhite(game.getBoard(), moves);
+                if(game.getBoard().getPiece(pos).getTeamColor() == ChessGame.TeamColor.WHITE) {
+                    ui.displayChessBoardWhite(game.getBoard(), moves);
+                    result = "Highlighted Valid Moves";
+                }
+                else{
+                    result = "Not your piece. Please select a white piece";
+                }
             }
             else{
-                ui.displayChessBoardBlack(game.getBoard(), moves);
+                if(game.getBoard().getPiece(pos).getTeamColor() == ChessGame.TeamColor.BLACK){
+                    ui.displayChessBoardBlack(game.getBoard(), moves);
+                    result = "Highlighted Valid Moves";
+                }
+                else {
+                    result = "Not your piece. Please select a black piece";
+                }
+
             }
 
-            return "Highlighted Valid Moves";
+            return result;
         }
 
         private void evalPreloginCommand(CommandParser.InputCommands command, String[] input){
@@ -389,11 +403,11 @@ public class ServerFacade {
         private void setGameColorState(String color){
             if(color.equals("WHITE")){
                 state = States.PLAYING_WHITE;
-                ChessGame game = new ChessGame();
                 ui.displayChessBoardWhite(game.getBoard(), List.of());
             }
             else{
                 state = States.PLAYING_BLACK;
+                ui.displayChessBoardBlack(game.getBoard(), List.of());
             }
         }
 
