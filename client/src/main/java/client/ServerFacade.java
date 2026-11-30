@@ -30,6 +30,7 @@ public class ServerFacade {
     private String authToken;
     private Integer gameID;
     private ChessGame game;
+    private WebSocketFacade ws;
 
     public ServerFacade(Integer port) {
         this.port = port;
@@ -39,6 +40,7 @@ public class ServerFacade {
         this.authToken = "";
         this.gameID = null;
         this.game = new ChessGame();
+        this.ws = new WebSocketFacade(port);
     }
 
     public void run() {
