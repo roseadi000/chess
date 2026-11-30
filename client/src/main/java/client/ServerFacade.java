@@ -221,7 +221,7 @@ public class ServerFacade {
                     if (response.statusCode() == 200) {
                         result = String.format("You have joined game %d as color: %s", gameIndex, color.toUpperCase());
                         setGameColorState(color.toUpperCase());
-                        this.gameID = gameID;
+                        ws.joinGame(authToken, gameID);
                     } else {
                         result = evalErrorCode(response);
                     }
