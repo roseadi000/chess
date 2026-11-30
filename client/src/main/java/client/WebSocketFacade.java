@@ -3,6 +3,8 @@ package client;
 import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.ServerMessage;
 
 import javax.management.Notification;
 import java.io.IOException;
@@ -20,8 +22,9 @@ public class WebSocketFacade extends Endpoint {
             this.session = container.connectToServer(this, uri);
 
             this.session.addMessageHandler(String.class, message -> {
-                Notification notification = new Gson().fromJson(message, Notification.class);
-                System.out.println(notification);
+                ServerMessage notification = new Gson().fromJson(message, ServerMessage.class);
+                var wsMessage = getNotificationType(notification.getServerMessageType(), message);
+                System.out.println(wsMessage);
             });
 
         } catch (URISyntaxException | DeploymentException | IOException e) {
@@ -36,5 +39,14 @@ public class WebSocketFacade extends Endpoint {
     public void joinGame(String authToken, int gameID) throws IOException {
         UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
         this.session.getBasicRemote().sendText(new Gson().toJson(command));
+    }
+
+    private ServerMessage getNotificationType(ServerMessage.ServerMessageType type, String message) {
+        if (type == ServerMessage.ServerMessageType.LOAD_GAME) {
+            return new Gson().fromJson(message, LoadGameMessage.class);
+        }
+        else {
+            return new Gson().fromJson(message, ServerMessage.class);
+        }
     }
 }

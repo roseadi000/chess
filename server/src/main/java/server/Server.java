@@ -38,6 +38,7 @@ public class Server {
         javalin.put("/game", ctx -> gameHandler.joinGameHandler(ctx));
         javalin.ws("/ws", ws -> {
             ws.onConnect(wsHandler);
+            ws.onMessage(wsHandler);
         });
 
     }
