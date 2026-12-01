@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
 import dataaccess.InvalidAuthException;
+import exceptions.GameNotFoundException;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
@@ -46,6 +47,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         if(command.getCommandType() == UserGameCommand.CommandType.CONNECT){
             joinGame(command.getAuthToken(), command.getGameID(), new Connection(ctx.session));
         }
+        else if(command.getCommandType() == UserGameCommand.CommandType.LEAVE){
+            leaveGame(command.getAuthToken(), command.getGameID(), new Connection(ctx.session));
+        }
 
     }
 
@@ -66,6 +70,22 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         catch (InvalidAuthException e) {
         }
         catch (Exception e) {
+        }
+    }
+
+    private void leaveGame(String authToken, int gameID, Connection connection) {
+        try{
+            String user = webSocketService.getUser(authToken);
+
+            webSocketService.leaveGame(gameID, user);
+            cm.removeConnection(connection, gameID);
+
+            String message = String.format("%s has left the game", user);
+            ServerMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+
+            cm.broadcastAll(gameID, connection, new Gson().toJson(notification));
+
+        } catch (Exception e) {
         }
     }
 

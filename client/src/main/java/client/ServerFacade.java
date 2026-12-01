@@ -62,9 +62,8 @@ public class ServerFacade implements ServerMessageObserver{
                     var input = ui.postlogin(scanner);
                     evalPlayingGameCommand(parser.evalInput(input), input);
                 } else if(state == States.OBSERVING){
-                    ChessGame game = new ChessGame();
-                    ui.displayChessBoardWhite(game.getBoard(), List.of());
-                    state = States.LOGGED_IN;
+                    var input = ui.postlogin(scanner);
+                    evalObservingGameCommand(parser.evalInput(input), input);
                 }
             } catch (Exception e) {
                 ui.printMessage(String.format("Error: %s", e.getMessage()));
@@ -380,8 +379,13 @@ public class ServerFacade implements ServerMessageObserver{
                 result = "Updated board";
             }
             else if(command == CommandParser.InputCommands.LEAVE){
-                //add leave functionality (ws)
-                result = "Successfully left the game";
+                try {
+                    ws.leaveGame(authToken, gameID);
+                    state = States.LOGGED_IN;
+                    result = "Successfully left the game";
+                } catch (IOException e) {
+                    result = "Error leaving game. Please try again later.";
+                }
             }
             else if(command == CommandParser.InputCommands.MAKE_MOVE){
                 //add make move functionality (ws)
@@ -401,6 +405,31 @@ public class ServerFacade implements ServerMessageObserver{
             }
             ui.printMessage(result);
         }
+
+    private void evalObservingGameCommand(CommandParser.InputCommands command, String[] input) {
+        String result = "";
+        if (command == CommandParser.InputCommands.HELP) {
+            result = """
+                    redraw - Redraws the board
+                    leave - leave the game""";
+        } else if (command == CommandParser.InputCommands.REDRAW_CHESS_BOARD) {
+            if (state == States.PLAYING_BLACK) {
+                ui.displayChessBoardBlack(game.getBoard());
+            } else {
+                ui.displayChessBoardWhite(game.getBoard());
+            }
+            result = "Updated board";
+        } else if (command == CommandParser.InputCommands.LEAVE) {
+            try {
+                ws.leaveGame(authToken, gameID);
+                state = States.LOGGED_IN;
+                result = "Successfully left the game";
+            } catch (IOException e) {
+                result = "Error leaving game. Please try again later.";
+            }
+        }
+        ui.printMessage(result);
+    }
 
         private String evalErrorCode(HttpResponse<String> response){
             ErrorResult error = new Gson().fromJson(response.body(), ErrorResult.class);

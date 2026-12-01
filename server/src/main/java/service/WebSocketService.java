@@ -44,4 +44,23 @@ public class WebSocketService {
             throw new InvalidAuthException("Error: Invalid auth. Please login");
         }
     }
+
+    public void leaveGame(int gameID, String username) throws SQLException, DataAccessException {
+        GameData gameData = da.getGame(gameID);
+        GameData updatedGameData;
+
+        if(gameData.whiteUsername().equals(username)){
+            updatedGameData = new GameData(gameID, null, gameData.blackUsername(), gameData.gameName(),
+                    gameData.game());
+        }
+        else if(gameData.blackUsername().equals(username)){
+            updatedGameData = new GameData(gameID, gameData.whiteUsername(), null, gameData.gameName(),
+                    gameData.game());
+        }
+        else{
+            return;
+        }
+
+        da.updateGame(updatedGameData);
+    }
 }
