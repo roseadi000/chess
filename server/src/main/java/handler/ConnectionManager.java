@@ -1,8 +1,5 @@
 package handler;
 
-import io.javalin.websocket.WsConnectContext;
-import org.eclipse.jetty.websocket.api.Session;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;

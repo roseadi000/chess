@@ -370,7 +370,12 @@ public class ServerFacade implements ServerMessageObserver{
                         highlight <piece> - highlights legal moves for a specific piece""";
             }
             else if(command == CommandParser.InputCommands.REDRAW_CHESS_BOARD){
-                //add redraw board functionality (ws)
+                if(state == States.PLAYING_BLACK) {
+                    ui.displayChessBoardBlack(game.getBoard());
+                }
+                else {
+                    ui.displayChessBoardWhite(game.getBoard());
+                }
                 result = "Updated board";
             }
             else if(command == CommandParser.InputCommands.LEAVE){
