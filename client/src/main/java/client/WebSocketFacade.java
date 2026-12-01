@@ -41,6 +41,8 @@ public class WebSocketFacade extends Endpoint {
         this.session.getBasicRemote().sendText(new Gson().toJson(command));
     }
 
+    //public void leaveGame()
+
     private ServerMessage getNotificationType(ServerMessage.ServerMessageType type, String message) {
         if (type == ServerMessage.ServerMessageType.LOAD_GAME) {
             return new Gson().fromJson(message, LoadGameMessage.class);

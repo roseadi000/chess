@@ -240,6 +240,7 @@ public class ServerFacade implements ServerMessageObserver{
                     result = String.format("You are now observing game %s", gameIndex);
                     state = States.OBSERVING;
                     this.gameID = gameID;
+                    ws.joinGame(authToken, gameID);
             } catch (Exception e) {
                 result = String.format("Error: %s", e.getMessage());
             }
