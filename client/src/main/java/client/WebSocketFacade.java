@@ -4,17 +4,17 @@ import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
-import javax.management.Notification;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 
 public class WebSocketFacade extends Endpoint {
 
-    public Session session;
-    public WebSocketFacade(int port) {
+    private Session session;
+    public WebSocketFacade(int port, ServerMessageObserver observer) {
         URI uri;
         try {
             uri = new URI(String.format("ws://localhost:%d/ws", port));
@@ -24,7 +24,7 @@ public class WebSocketFacade extends Endpoint {
             this.session.addMessageHandler(String.class, message -> {
                 ServerMessage notification = new Gson().fromJson(message, ServerMessage.class);
                 var wsMessage = getNotificationType(notification.getServerMessageType(), message);
-                System.out.println(wsMessage);
+                observer.notify(wsMessage);
             });
 
         } catch (URISyntaxException | DeploymentException | IOException e) {
@@ -44,6 +44,9 @@ public class WebSocketFacade extends Endpoint {
     private ServerMessage getNotificationType(ServerMessage.ServerMessageType type, String message) {
         if (type == ServerMessage.ServerMessageType.LOAD_GAME) {
             return new Gson().fromJson(message, LoadGameMessage.class);
+        }
+        else if (type == ServerMessage.ServerMessageType.NOTIFICATION) {
+            return new Gson().fromJson(message, NotificationMessage.class);
         }
         else {
             return new Gson().fromJson(message, ServerMessage.class);

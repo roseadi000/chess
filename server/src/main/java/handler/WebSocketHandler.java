@@ -10,11 +10,13 @@ import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import model.AuthData;
+import model.GameData;
 import service.GameService;
 import service.UserService;
 import service.WebSocketService;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -24,10 +26,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
 
     private DataAccess da;
     private WebSocketService webSocketService;
+    private ConnectionManager cm;
 
-    public WebSocketHandler(DataAccess da) {
+    public WebSocketHandler(DataAccess da, ConnectionManager cm) {
         this.da = da;
         this.webSocketService = new WebSocketService(da);
+        this.cm = cm;
     }
 
     @Override
@@ -40,30 +44,40 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
 
         if(command.getCommandType() == UserGameCommand.CommandType.CONNECT){
-            String msg = joinGame(command.getAuthToken(), command.getGameID());
-            try {
-                ctx.session.getRemote().sendString(msg);
-            } catch (IOException e) {
-                System.out.println("Error: " + e.getMessage());
-            }
+            joinGame(command.getAuthToken(), command.getGameID(), new Connection(ctx.session));
         }
 
     }
 
-    private String joinGame(String authToken, int gameID) {
+    private void joinGame(String authToken, int gameID, Connection connection) {
+        cm.addConnection(connection, gameID);
         try {
-            ChessGame game = webSocketService.getGame(authToken, gameID);
+            GameData gameData = webSocketService.getGame(authToken, gameID);
             String user = webSocketService.getUser(authToken);
 
-            ServerMessage gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game);
+            ServerMessage gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.game());
+            String msg = new Gson().toJson(gameMessage);
+            cm.broadcastOne(gameID, connection, msg);
 
-            return new Gson().toJson(gameMessage);
+            String notificationMessage = String.format("%s has joined as %s", user, getUserColor(user, gameData));
+            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, notificationMessage);
+            cm.broadcastAll(gameID, connection, new Gson().toJson(notification));
         }
         catch (InvalidAuthException e) {
-            return "Invalid auth"; //change
         }
         catch (Exception e) {
-            return "Error"; //change
+        }
+    }
+
+    private String getUserColor(String username, GameData gameData) {
+        if(gameData.whiteUsername().equals(username)) {
+            return "WHITE";
+        }
+        else if(gameData.blackUsername().equals(username)) {
+            return "BLACK";
+        }
+        else {
+            return "OBSERVER";
         }
     }
 

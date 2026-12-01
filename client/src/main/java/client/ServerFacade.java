@@ -1,15 +1,16 @@
 package client;
 
-import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessMove;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import exceptions.GameNotFoundException;
-import exceptions.InvalidInputException;
 import request.*;
 import result.*;
 import ui.UI;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.net.URI;
@@ -21,7 +22,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Scanner;
 
-public class ServerFacade {
+public class ServerFacade implements ServerMessageObserver{
 
     private final Integer port;
     private final String url;
@@ -40,7 +41,7 @@ public class ServerFacade {
         this.authToken = "";
         this.gameID = null;
         this.game = new ChessGame();
-        this.ws = new WebSocketFacade(port);
+        this.ws = new WebSocketFacade(port, this);
     }
 
     public void run() {
@@ -271,6 +272,25 @@ public class ServerFacade {
             return result;
         }
 
+    @Override
+    public void notify(ServerMessage message) {
+        if(message.getServerMessageType() == ServerMessage.ServerMessageType.LOAD_GAME) {
+            LoadGameMessage loadGameMessage = (LoadGameMessage) message;
+            if(state == States.PLAYING_BLACK) {
+                ui.displayChessBoardBlack(loadGameMessage.getGame().getBoard());
+            }
+            else {
+                ui.displayChessBoardWhite(loadGameMessage.getGame().getBoard());
+            }
+            game = loadGameMessage.getGame();
+        }
+        else if(message.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION) {
+            NotificationMessage notificationMessage = (NotificationMessage) message;
+
+            ui.printMessage(notificationMessage.getMessage());
+        }
+    }
+
         private void evalPreloginCommand(CommandParser.InputCommands command, String[] input){
             String result = "";
             if(command == CommandParser.InputCommands.HELP){
@@ -405,11 +425,9 @@ public class ServerFacade {
         private void setGameColorState(String color){
             if(color.equals("WHITE")){
                 state = States.PLAYING_WHITE;
-                ui.displayChessBoardWhite(game.getBoard(), List.of());
             }
             else{
                 state = States.PLAYING_BLACK;
-                ui.displayChessBoardBlack(game.getBoard(), List.of());
             }
         }
 

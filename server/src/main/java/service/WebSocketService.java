@@ -28,13 +28,13 @@ public class WebSocketService {
         }
     }
 
-    public ChessGame getGame(String authToken, int gameID) throws SQLException, DataAccessException, GameNotFoundException, InvalidAuthException {
+    public GameData getGame(String authToken, int gameID) throws SQLException, DataAccessException, GameNotFoundException, InvalidAuthException {
         GameData gameData = da.getGame(gameID);
         AuthData authData = da.getAuth(authToken);
 
         if(authData != null) {
             if (gameData != null) {
-                return gameData.game();
+                return gameData;
             }
             else {
                 throw new GameNotFoundException("Error: Couldn't find game. Please try a different game");

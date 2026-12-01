@@ -4,6 +4,7 @@ import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
 import dataaccess.MemoryDataAccess;
 import dataaccess.sql.SQLDataAccess;
+import handler.ConnectionManager;
 import handler.GameHandler;
 import handler.WebSocketHandler;
 import io.javalin.*;
@@ -25,7 +26,7 @@ public class Server {
         }
         UserHandler userHandler = new UserHandler(da);
         GameHandler gameHandler = new GameHandler(da);
-        WebSocketHandler wsHandler = new WebSocketHandler(da);
+        WebSocketHandler wsHandler = new WebSocketHandler(da, new ConnectionManager());
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
         // Register your endpoints and exception handlers here.

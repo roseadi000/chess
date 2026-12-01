@@ -5,6 +5,7 @@ import result.ListGamesResult;
 import result.ListGamesResultList;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Scanner;
 
 import static ui.EscapeSequences.*;
@@ -32,6 +33,10 @@ public class UI {
         return result;
     }
 
+    public void displayChessBoardWhite(ChessBoard board){
+        displayChessBoardWhite(board, List.of());
+    }
+
     public void displayChessBoardWhite(ChessBoard board, Collection<ChessMove> moves){
         String chessBoardEdge = "\u001b[30;103;1m\u2003      " +
                 "a\u2003   b\u2003   c\u2003   d\u2003   e\u2003   f\u2003   g\u2003   h       \u001b[0m\n";
@@ -49,6 +54,10 @@ public class UI {
         chessBoard.append(chessBoardEdge);
 
         System.out.println(chessBoard);
+    }
+
+    public void displayChessBoardBlack(ChessBoard board){
+        displayChessBoardBlack(board, List.of());
     }
 
     public void displayChessBoardBlack(ChessBoard board, Collection<ChessMove> moves){
