@@ -2,6 +2,7 @@ package handler;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import dataaccess.DataAccess;
@@ -97,6 +98,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         try {
             String user = webSocketService.getUser(authToken);
             GameData gameData = webSocketService.getGame(authToken, gameID);
+            String color = getUserColor(user, gameData);
 
             if(gameData.game().getIsOver()){
                 String overMessage = "Error: Invalid move. Game has ended";
@@ -104,6 +106,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
                 cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
                 return;
             }
+            if(color.equals("OBSERVER")){
+                String overMessage = "Error: Observers cannot move pieces";
+                ServerMessage overErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, overMessage);
+                cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
+                return;
+            }
+            if(!checkMoveCorrectColor(move, color, gameData)){
+                String pieceMessage = String.format("Error: Not your piece. You team is %s", color);
+                ServerMessage pieceErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, pieceMessage);
+                cm.broadcastOne(gameID, connection, new Gson().toJson(pieceErrorMessage));
+            }
+
 
             webSocketService.makeMove(gameID, move);
 
@@ -118,7 +132,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
                     NotificationMessage.NotificationCase.NORMAL);
             cm.broadcastAll(gameID, connection, new Gson().toJson(notification));
 
-            String color = getUserColor(user, newGameData);
             ChessGame.TeamColor teamColor;
             if(color.equals("WHITE")){
                 teamColor = ChessGame.TeamColor.BLACK;
@@ -182,6 +195,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             String user = webSocketService.getUser(authToken);
             GameData gameData = webSocketService.getGame(authToken, gameID);
 
+            if(gameData.game().getIsOver()){
+                String overMessage = "Error: Invalid move. Game has ended";
+                ServerMessage overErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, overMessage);
+                cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
+                return;
+            }
+
             webSocketService.completeGame(gameID);
 
             String otherUser = getOtherUser(gameData, user);
@@ -198,16 +218,19 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
     }
 
     private String getUserColor(String username, GameData gameData) {
-        if(gameData.whiteUsername().equals(username)) {
-            return "WHITE";
+        if(gameData.whiteUsername() != null) {
+            if (gameData.whiteUsername().equals(username)) {
+                return "WHITE";
+            }
         }
-        else if(gameData.blackUsername().equals(username)) {
-            return "BLACK";
+        if(gameData.blackUsername() != null) {
+            if (gameData.blackUsername().equals(username)) {
+                return "BLACK";
+            }
         }
-        else {
-            return "OBSERVER";
+
+        return "OBSERVER";
         }
-    }
 
     private String getMovePositions(ChessPosition pos) {
         if(pos.getColumn() == 1) {
@@ -245,6 +268,26 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         }
         else{
             throw new ObserverException("Error: Observers can't resign. To leave the game, use 'leave'");
+        }
+    }
+
+    private boolean checkMoveCorrectColor(ChessMove move, String color, GameData gameData){
+        ChessGame.TeamColor teamColor;
+        if(color.equals("WHITE")){
+            teamColor = ChessGame.TeamColor.WHITE;
+        }
+        else{
+            teamColor = ChessGame.TeamColor.BLACK;
+        }
+
+        ChessPosition pos = new ChessPosition(move.getStartPosition().getRow(), move.getStartPosition().getColumn());
+        ChessPiece piece = gameData.game().getBoard().getPiece(pos);
+
+        if(piece.getTeamColor() == teamColor){
+            return true;
+        }
+        else{
+            return false;
         }
     }
 }

@@ -49,17 +49,21 @@ public class WebSocketService {
 
     public void leaveGame(int gameID, String username) throws SQLException, DataAccessException {
         GameData gameData = da.getGame(gameID);
-        GameData updatedGameData;
+        GameData updatedGameData = null;
 
-        if(gameData.whiteUsername().equals(username)){
-            updatedGameData = new GameData(gameID, null, gameData.blackUsername(), gameData.gameName(),
-                    gameData.game());
+        if(gameData.whiteUsername() != null) {
+            if (gameData.whiteUsername().equals(username)) {
+                updatedGameData = new GameData(gameID, null, gameData.blackUsername(), gameData.gameName(),
+                        gameData.game());
+            }
         }
-        else if(gameData.blackUsername().equals(username)){
-            updatedGameData = new GameData(gameID, gameData.whiteUsername(), null, gameData.gameName(),
-                    gameData.game());
+        if(gameData.blackUsername() != null) {
+            if (gameData.blackUsername().equals(username)) {
+                updatedGameData = new GameData(gameID, gameData.whiteUsername(), null, gameData.gameName(),
+                        gameData.game());
+            }
         }
-        else{
+        if(updatedGameData == null){
             return;
         }
 

@@ -19,7 +19,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Collection;
-import java.util.List;
 import java.util.Scanner;
 
 public class ServerFacade implements ServerMessageObserver{
@@ -57,13 +56,13 @@ public class ServerFacade implements ServerMessageObserver{
                     evalPostloginCommand(parser.evalInput(input), input);
                 } else if (state == States.PLAYING_WHITE) {
                     var input = ui.postlogin(scanner);
-                    evalPlayingGameCommand(parser.evalInput(input), input);
+                    evalGameCommand(parser.evalInput(input), input);
                 } else if (state == States.PLAYING_BLACK) {
                     var input = ui.postlogin(scanner);
-                    evalPlayingGameCommand(parser.evalInput(input), input);
+                    evalGameCommand(parser.evalInput(input), input);
                 } else if(state == States.OBSERVING){
                     var input = ui.postlogin(scanner);
-                    evalObservingGameCommand(parser.evalInput(input), input);
+                    evalGameCommand(parser.evalInput(input), input);
                 }
             } catch (Exception e) {
                 ui.printMessage(String.format("Error: %s", e.getMessage()));
@@ -369,7 +368,7 @@ public class ServerFacade implements ServerMessageObserver{
             ui.printMessage(result);
         }
 
-        private void evalPlayingGameCommand(CommandParser.InputCommands command, String[] input){
+        private void evalGameCommand(CommandParser.InputCommands command, String[] input){
             String result = "";
             if (command == CommandParser.InputCommands.HELP){
                 result = """
@@ -418,33 +417,6 @@ public class ServerFacade implements ServerMessageObserver{
             }
             ui.printMessage(result);
         }
-
-    private void evalObservingGameCommand(CommandParser.InputCommands command, String[] input) {
-        String result = "";
-        if (command == CommandParser.InputCommands.HELP) {
-            result = """
-                    redraw - Redraws the board
-                    leave - leave the game""";
-        } else if (command == CommandParser.InputCommands.REDRAW_CHESS_BOARD) {
-            if (state == States.PLAYING_BLACK) {
-                ui.displayChessBoardBlack(game.getBoard());
-            } else {
-                ui.displayChessBoardWhite(game.getBoard());
-            }
-            result = "Updated board";
-        } else if (command == CommandParser.InputCommands.LEAVE) {
-            try {
-                ws.leaveGame(authToken, gameID);
-                state = States.LOGGED_IN;
-                result = "Successfully left the game";
-            } catch (IOException e) {
-                result = "Error leaving game. Please try again later.";
-            }
-        } else {
-            result = "Error: Invalid command. Use 'help' to see valid commands";
-        }
-        ui.printMessage(result);
-    }
 
         private String evalErrorCode(HttpResponse<String> response){
             ErrorResult error = new Gson().fromJson(response.body(), ErrorResult.class);
