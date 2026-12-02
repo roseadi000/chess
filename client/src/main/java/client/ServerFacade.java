@@ -2,9 +2,11 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import exceptions.GameNotFoundException;
+import exceptions.InvalidInputException;
 import request.*;
 import result.*;
 import ui.UI;
@@ -365,9 +367,9 @@ public class ServerFacade implements ServerMessageObserver{
                 result = """
                         redraw - Redraws the board
                         leave - leave the game
-                        make_move <move> - make a move
+                        make_move <piece position> <end position> - make a move
                         resign - Forfeit the game
-                        highlight <piece> - highlights legal moves for a specific piece""";
+                        highlight <piece position> - highlights legal moves for a specific piece""";
             }
             else if(command == CommandParser.InputCommands.REDRAW_CHESS_BOARD){
                 if(state == States.PLAYING_BLACK) {
@@ -388,8 +390,7 @@ public class ServerFacade implements ServerMessageObserver{
                 }
             }
             else if(command == CommandParser.InputCommands.MAKE_MOVE){
-                //add make move functionality (ws)
-                result = "";
+                result = makeMove(input);
             }
             else if(command == CommandParser.InputCommands.RESIGN){
                 //add resign functionality (ws)
@@ -488,5 +489,75 @@ public class ServerFacade implements ServerMessageObserver{
                 throw new GameNotFoundException("There are no active games. Use 'create' to create a game");
             }
         }
+
+        private ChessPiece.PieceType getChessPiece(String piece) throws InvalidInputException {
+            piece = piece.toLowerCase();
+
+            if(piece.equals("bishop")) {
+                return ChessPiece.PieceType.BISHOP;
+            }
+            else if(piece.equals("king")) {
+                return ChessPiece.PieceType.KING;
+            }
+            else if(piece.equals("knight")){
+                return ChessPiece.PieceType.KNIGHT;
+            }
+            else if(piece.equals("pawn")){
+                return ChessPiece.PieceType.PAWN;
+            }
+            else if(piece.equals("queen")) {
+                return ChessPiece.PieceType.QUEEN;
+            }
+            else if(piece.equals("rook")){
+                return ChessPiece.PieceType.ROOK;
+            }
+            else if(piece.equals("null")) {
+                return null;
+            }
+            else{
+                throw new InvalidInputException("Not a valid piece");
+            }
+        }
+
+        private String makeMove(String[] input){
+            String result;
+            try {
+                ChessPosition start = new CommandParser().evalChessPosition(input[1]);
+                ChessPosition end = new CommandParser().evalChessPosition(input[2]);
+
+                ChessPiece.PieceType piece;
+                if(input.length < 4) {
+                    if(!checkForPromotion(end)) {
+                        piece = null;
+                    }
+                    else{
+                        piece = getChessPiece(ui.getPromotionPiece());
+                    }
+                }
+                else {
+                    piece = getChessPiece(input[3]);
+                }
+
+                ChessMove move = new ChessMove(start, end, piece);
+
+                ws.makeMove(authToken, gameID, move);
+                result = String.format("Checking move");
+            } catch (InvalidInputException | IOException e) {
+                result = e.getMessage();
+            }
+            return result;
+        }
+
+       private boolean checkForPromotion(ChessPosition pos) {
+            if(state == States.PLAYING_WHITE && pos.getRow() == 8){
+                return true;
+            }
+            else if(state == States.PLAYING_BLACK && pos.getRow() == 1){
+                return true;
+            }
+            else{
+                return false;
+            }
+       }
 
 }

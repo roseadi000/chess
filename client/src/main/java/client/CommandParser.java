@@ -87,11 +87,11 @@ public class CommandParser {
             return InputCommands.LEAVE;
         }
         else if(command.equals("make_move")){
-            if(input.length >= 2){
+            if(input.length >= 3){
                 return InputCommands.MAKE_MOVE;
             }
             else{
-                throw new FieldEmptyException("Please enter a move");
+                throw new FieldEmptyException("Please enter a move <start position? <end position>");
             }
         }
         else if(command.equals("resign")){

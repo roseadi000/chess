@@ -1,6 +1,8 @@
 package service;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
 import dataaccess.InvalidAuthException;
@@ -62,5 +64,20 @@ public class WebSocketService {
         }
 
         da.updateGame(updatedGameData);
+    }
+
+    public void makeMove(int gameID, ChessMove move) throws SQLException, DataAccessException, InvalidMoveException {
+        GameData gameData = da.getGame(gameID);
+        ChessGame game = gameData.game();
+        GameData updatedGame;
+
+        try {
+            game.makeMove(move);
+            updatedGame = new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName(), game);
+            da.updateGame(updatedGame);
+        } catch (InvalidMoveException e) {
+            throw new InvalidMoveException("Error: Invalid move");
+        }
+
     }
 }
