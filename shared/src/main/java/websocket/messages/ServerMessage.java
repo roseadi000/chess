@@ -14,7 +14,8 @@ public class ServerMessage {
     public enum ServerMessageType {
         LOAD_GAME,
         ERROR,
-        NOTIFICATION
+        NOTIFICATION,
+        GAME_OVER_NOTIFICATION
     }
 
     public ServerMessage(ServerMessageType type) {

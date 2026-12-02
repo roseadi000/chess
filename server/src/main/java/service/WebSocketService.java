@@ -76,8 +76,16 @@ public class WebSocketService {
             updatedGame = new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName(), game);
             da.updateGame(updatedGame);
         } catch (InvalidMoveException e) {
-            throw new InvalidMoveException("Error: Invalid move");
+            throw new InvalidMoveException(e.getMessage());
         }
 
+    }
+
+    public void completeGame(int gameID) throws SQLException, DataAccessException {
+        GameData gameData = da.getGame(gameID);
+
+        gameData.game().setIsOver(true);
+        GameData updatedGameData = new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName(), gameData.game());
+        da.updateGame(updatedGameData);
     }
 }

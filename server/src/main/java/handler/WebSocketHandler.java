@@ -5,33 +5,22 @@ import chess.ChessMove;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import dataaccess.DataAccess;
-import dataaccess.DataAccessException;
-import dataaccess.InvalidAuthException;
-import exceptions.GameNotFoundException;
+import exceptions.ObserverException;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
-import model.AuthData;
 import model.GameData;
-import server.Server;
-import service.GameService;
-import service.UserService;
 import service.WebSocketService;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
-import websocket.messages.LoadGameMessage;
-import websocket.messages.NotificationMessage;
-import websocket.messages.ServerMessage;
-
-import java.io.IOException;
-import java.sql.SQLException;
+import websocket.messages.*;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
 
-    private DataAccess da;
-    private WebSocketService webSocketService;
-    private ConnectionManager cm;
+    private final DataAccess da;
+    private final WebSocketService webSocketService;
+    private final ConnectionManager cm;
 
     public WebSocketHandler(DataAccess da, ConnectionManager cm) {
         this.da = da;
@@ -58,6 +47,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
             makeMove(moveCommand.getAuthToken(), moveCommand.getGameID(), new Connection(ctx.session), moveCommand.getMove());
         }
+        else if(command.getCommandType() == UserGameCommand.CommandType.RESIGN){
+            resign(command.getAuthToken(), command.getGameID(), new Connection(ctx.session));
+        }
 
     }
 
@@ -72,12 +64,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             cm.broadcastOne(gameID, connection, msg);
 
             String notificationMessage = String.format("%s has joined as %s", user, getUserColor(user, gameData));
-            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, notificationMessage);
+            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, notificationMessage,
+                    NotificationMessage.NotificationCase.NORMAL);
             cm.broadcastAll(gameID, connection, new Gson().toJson(notification));
         }
-        catch (InvalidAuthException e) {
-        }
         catch (Exception e) {
+            ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
+            cm.broadcastOne(gameID, connection, new Gson().toJson(errorMessage));
         }
     }
 
@@ -89,31 +82,43 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             cm.removeConnection(connection, gameID);
 
             String message = String.format("%s has left the game", user);
-            ServerMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+            ServerMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message,
+                    NotificationMessage.NotificationCase.NORMAL);
 
             cm.broadcastAll(gameID, connection, new Gson().toJson(notification));
 
         } catch (Exception e) {
+            ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
+            cm.broadcastOne(gameID, connection, new Gson().toJson(errorMessage));
         }
     }
 
     private void makeMove(String authToken, int gameID, Connection connection, ChessMove move){
         try {
             String user = webSocketService.getUser(authToken);
+            GameData gameData = webSocketService.getGame(authToken, gameID);
+
+            if(gameData.game().getIsOver()){
+                String overMessage = "Error: Invalid move. Game has ended";
+                ServerMessage overErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, overMessage);
+                cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
+                return;
+            }
 
             webSocketService.makeMove(gameID, move);
 
-            GameData gameData = webSocketService.getGame(authToken, gameID);
-            LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.game());
+            GameData newGameData = webSocketService.getGame(authToken, gameID);
+            LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, newGameData.game());
             cm.broadcastAll(gameID, new Gson().toJson(loadGameMessage));
 
             String movePosStart = getMovePositions(move.getStartPosition());
             String movePosEnd = getMovePositions(move.getEndPosition());
             String notificationMessage = String.format("%s moved %s to %s", user, movePosStart, movePosEnd);
-            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, notificationMessage);
+            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, notificationMessage,
+                    NotificationMessage.NotificationCase.NORMAL);
             cm.broadcastAll(gameID, connection, new Gson().toJson(notification));
 
-            String color = getUserColor(user, gameData);
+            String color = getUserColor(user, newGameData);
             ChessGame.TeamColor teamColor;
             if(color.equals("WHITE")){
                 teamColor = ChessGame.TeamColor.BLACK;
@@ -121,21 +126,74 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             else{
                 teamColor = ChessGame.TeamColor.WHITE;
             }
-            if(gameData.game().isInCheck(teamColor)){
-                String checkMessage;
+            if(newGameData.game().isInCheckmate(teamColor)){
+                webSocketService.completeGame(gameID);
+
+                String checkmateMessage;
                 if(teamColor == ChessGame.TeamColor.WHITE){
-                    checkMessage = String.format("%s is in check!", gameData.whiteUsername());
+                    checkmateMessage = String.format("Checkmate! %s wins!", newGameData.whiteUsername());
                 }
                 else{
-                    checkMessage = String.format("%s is in check!", gameData.blackUsername());
+                    checkmateMessage = String.format("Checkmate! %s wins!", newGameData.blackUsername());
                 }
 
-                ServerMessage checkNotification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, checkMessage);
+                ServerMessage checkmateNotification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, checkmateMessage,
+                        NotificationMessage.NotificationCase.CHECKMATE);
+                cm.broadcastAll(gameID, new Gson().toJson(checkmateNotification));
+            }
+            else if(newGameData.game().isInStalemate(teamColor)){
+                webSocketService.completeGame(gameID);
+
+                String stalemateMessage;
+                if(teamColor == ChessGame.TeamColor.WHITE){
+                    stalemateMessage = "Stalemate! It's a tie!";
+                }
+                else{
+                    stalemateMessage = "Stalemate! It's a tie!";
+                }
+
+                ServerMessage stalemateNotification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, stalemateMessage,
+                        NotificationMessage.NotificationCase.STALEMATE);
+                cm.broadcastAll(gameID, new Gson().toJson(stalemateNotification));
+            }
+            else if(newGameData.game().isInCheck(teamColor)){
+                String checkMessage;
+                if(teamColor == ChessGame.TeamColor.WHITE){
+                    checkMessage = String.format("%s is in check!", newGameData.whiteUsername());
+                }
+                else{
+                    checkMessage = String.format("%s is in check!", newGameData.blackUsername());
+                }
+
+                ServerMessage checkNotification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, checkMessage,
+                        NotificationMessage.NotificationCase.NORMAL);
                 cm.broadcastAll(gameID, new Gson().toJson(checkNotification));
             }
 
 
         } catch (Exception e) {
+            ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
+            cm.broadcastOne(gameID, connection, new Gson().toJson(errorMessage));
+        }
+    }
+
+    private void resign(String authToken, int gameID, Connection connection){
+        try{
+            String user = webSocketService.getUser(authToken);
+            GameData gameData = webSocketService.getGame(authToken, gameID);
+
+            webSocketService.completeGame(gameID);
+
+            String otherUser = getOtherUser(gameData, user);
+            String message = String.format("%s has resigned. %s wins!", user, otherUser);
+            ServerMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message,
+                    NotificationMessage.NotificationCase.NORMAL);
+
+            cm.broadcastAll(gameID, new Gson().toJson(notification));
+
+        } catch (Exception e) {
+            ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
+            cm.broadcastOne(gameID, connection, new Gson().toJson(errorMessage));
         }
     }
 
@@ -178,4 +236,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         }
     }
 
+    private String getOtherUser(GameData game, String username) throws ObserverException {
+        if(game.whiteUsername().equals(username)){
+            return game.blackUsername();
+        }
+        else if(game.blackUsername().equals(username)){
+            return game.whiteUsername();
+        }
+        else{
+            throw new ObserverException("Error: Observers can't resign. To leave the game, use 'leave'");
+        }
+    }
 }

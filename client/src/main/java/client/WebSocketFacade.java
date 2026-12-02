@@ -3,8 +3,10 @@ package client;
 import chess.ChessMove;
 import com.google.gson.Gson;
 import jakarta.websocket.*;
+import org.eclipse.jetty.server.Authentication;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
@@ -53,12 +55,20 @@ public class WebSocketFacade extends Endpoint {
         this.session.getBasicRemote().sendText(new Gson().toJson(command));
     }
 
+    public void resign(String authToken, int gameID) throws IOException {
+        UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
+        this.session.getBasicRemote().sendText(new Gson().toJson(command));
+    }
+
     private ServerMessage getNotificationType(ServerMessage.ServerMessageType type, String message) {
         if (type == ServerMessage.ServerMessageType.LOAD_GAME) {
             return new Gson().fromJson(message, LoadGameMessage.class);
         }
         else if (type == ServerMessage.ServerMessageType.NOTIFICATION) {
             return new Gson().fromJson(message, NotificationMessage.class);
+        }
+        else if(type == ServerMessage.ServerMessageType.ERROR) {
+            return new Gson().fromJson(message, ErrorMessage.class);
         }
         else {
             return new Gson().fromJson(message, ServerMessage.class);

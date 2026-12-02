@@ -10,9 +10,7 @@ import exceptions.InvalidInputException;
 import request.*;
 import result.*;
 import ui.UI;
-import websocket.messages.LoadGameMessage;
-import websocket.messages.NotificationMessage;
-import websocket.messages.ServerMessage;
+import websocket.messages.*;
 
 import java.io.IOException;
 import java.net.URI;
@@ -288,8 +286,18 @@ public class ServerFacade implements ServerMessageObserver{
         }
         else if(message.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION) {
             NotificationMessage notificationMessage = (NotificationMessage) message;
-
             ui.printMessage(notificationMessage.getMessage());
+
+            /*if(notificationMessage.getNotificationCase() == NotificationMessage.NotificationCase.CHECKMATE){
+                state = States.OBSERVING;
+            }
+            else if(notificationMessage.getNotificationCase() == NotificationMessage.NotificationCase.STALEMATE){
+                state = States.OBSERVING;
+            }*/
+        }
+        else if(message.getServerMessageType() == ServerMessage.ServerMessageType.ERROR){
+            ErrorMessage errorMessage = (ErrorMessage) message;
+            ui.printMessage(errorMessage.getErrorMessage());
         }
     }
 
@@ -393,8 +401,12 @@ public class ServerFacade implements ServerMessageObserver{
                 result = makeMove(input);
             }
             else if(command == CommandParser.InputCommands.RESIGN){
-                //add resign functionality (ws)
-                result = "Resigned";
+                try {
+                    ws.resign(authToken, gameID);
+                    result = "Resigned";
+                } catch (Exception e) {
+                    result = e.getMessage();
+                }
             }
             else if(command == CommandParser.InputCommands.HIGHLIGHT_LEGAL_MOVE){
                 try {
@@ -428,6 +440,8 @@ public class ServerFacade implements ServerMessageObserver{
             } catch (IOException e) {
                 result = "Error leaving game. Please try again later.";
             }
+        } else {
+            result = "Error: Invalid command. Use 'help' to see valid commands";
         }
         ui.printMessage(result);
     }

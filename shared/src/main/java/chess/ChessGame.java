@@ -14,6 +14,7 @@ public class ChessGame {
     private ChessMove move;
     private TeamColor teamColor;
     private ChessBoard board;
+    private boolean isOver;
 
     private ChessPosition getKingPosition (TeamColor color, ChessBoard board) {
         for (int r = 1; r < 9; r++) {
@@ -95,6 +96,7 @@ public class ChessGame {
         this.board = new ChessBoard();
         board.resetBoard();
         this.team = TeamColor.WHITE;
+        this.isOver = false;
     }
 
     /**
@@ -119,6 +121,14 @@ public class ChessGame {
     public enum TeamColor {
         WHITE,
         BLACK
+    }
+
+    public boolean getIsOver(){
+        return isOver;
+    }
+
+    public void setIsOver(boolean value){
+        isOver = value;
     }
 
     /**
@@ -172,10 +182,10 @@ public class ChessGame {
         Collection<ChessMove> validMoves = validMoves(startPosition);
 
         if (validMoves == null) {
-            throw new InvalidMoveException("No valid moves");
+            throw new InvalidMoveException("Error: No valid moves");
         }
         else if (piece.getTeamColor() != getTeamTurn()) {
-            throw new InvalidMoveException("Not your turn");
+            throw new InvalidMoveException("Error: Not your turn");
         }
 
         if (validMoves.contains(move)) {
@@ -197,7 +207,7 @@ public class ChessGame {
             }
         }
         else {
-            throw new InvalidMoveException("Not a valid move");
+            throw new InvalidMoveException("Error: Not a valid move");
         }
     }
 
