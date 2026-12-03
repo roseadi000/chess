@@ -263,7 +263,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             return String.format("%s%d", "g", pos.getRow());
         }
         else {
-            return String.format("%s%d", "f", pos.getRow());
+            return String.format("%s%d", "h", pos.getRow());
         }
     }
 
