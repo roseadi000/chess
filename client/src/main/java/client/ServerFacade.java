@@ -389,24 +389,21 @@ public class ServerFacade implements ServerMessageObserver{
                     result = "Error leaving game. Please try again later.";
                 }
             }
-            else if(command == CommandParser.InputCommands.MAKE_MOVE){
-                result = makeMove(input);
-            }
+            else if(command == CommandParser.InputCommands.MAKE_MOVE){result = makeMove(input);}
             else if(command == CommandParser.InputCommands.RESIGN){
                 try {
-                    ws.resign(authToken, gameID);
-                    result = "Resigned";
-                } catch (Exception e) {
-                    result = e.getMessage();
+                    if(confirmResign()) {
+                        ws.resign(authToken, gameID);
+                        result = "Resigned";
+                    }
                 }
+                catch (Exception e) {result = e.getMessage();}
             }
             else if(command == CommandParser.InputCommands.HIGHLIGHT_LEGAL_MOVE){
                 try {
                     ChessPosition pos = new CommandParser().evalChessPosition(input[1]);
                     result = highlightValidMoves(pos);
-                } catch (Exception e){
-                    result = e.getMessage();
-                }
+                } catch (Exception e){result = e.getMessage();}
             }
             ui.printMessage(result);
         }
@@ -427,23 +424,16 @@ public class ServerFacade implements ServerMessageObserver{
             }
         }
 
-
        private Integer getGameID(Integer gameIndex, ListGamesResult games){
             if(gameIndex <= games.games().size() && gameIndex > 0){
                 return games.games().get(gameIndex - 1).gameID();
             }
-            else{
-                return null;
-            }
+            else{return null;}
         }
 
         private void setGameColorState(String color){
-            if(color.equals("WHITE")){
-                state = States.PLAYING_WHITE;
-            }
-            else{
-                state = States.PLAYING_BLACK;
-            }
+            if(color.equals("WHITE")){state = States.PLAYING_WHITE;}
+            else{state = States.PLAYING_BLACK;}
         }
 
         private Integer getGame(Integer gameIndex) throws Exception {
@@ -454,14 +444,11 @@ public class ServerFacade implements ServerMessageObserver{
                 if (listGames.statusCode() == 200) {
                     games = new Gson().fromJson(listGames.body(), ListGamesResult.class);
                 }
-            } catch (Exception e) {
-                throw new Exception(e.getMessage());
-            }
+            } catch (Exception e) {throw new Exception(e.getMessage());}
             if (games.games().size() > 0) {
                 Integer gameID = getGameID(gameIndex, games);
-                if (gameID != null) {
-                    return gameID;
-                } else {
+                if (gameID != null) {return gameID;}
+                else {
                     throw new GameNotFoundException("Please enter a valid game index. Use 'list' to see active games");
                 }
             } else {
@@ -476,20 +463,27 @@ public class ServerFacade implements ServerMessageObserver{
                 ChessPosition end = new CommandParser().evalChessPosition(input[2]);
 
                 ChessPiece.PieceType piece;
-                if(input.length < 4) {
-                    piece = null;
-                }
+                if(input.length < 4) {piece = null;}
                 else {
                     piece = new CommandParser().getChessPiece(input[3]);
                 }
-
                 ChessMove move = new ChessMove(start, end, piece);
-
                 ws.makeMove(authToken, gameID, move);
                 result = String.format("Checking move");
-            } catch (InvalidInputException | IOException e) {
-                result = e.getMessage();
-            }
+            } catch (InvalidInputException | IOException e) {result = e.getMessage();}
             return result;
+        }
+
+        private boolean confirmResign() {
+            boolean confirmation = false;
+            boolean invalidResponse = true;
+            while(invalidResponse){
+                try {
+                    var confirmationInput = ui.resignConfirmation();
+                    confirmation = new CommandParser().evalConfirmation(confirmationInput[0]);
+                    invalidResponse = false;
+                } catch (InvalidInputException e) {System.out.println(e.getMessage());}
+            }
+            return confirmation;
         }
 }

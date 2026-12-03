@@ -5,6 +5,8 @@ import chess.ChessPosition;
 import exceptions.FieldEmptyException;
 import exceptions.InvalidInputException;
 
+import java.util.Locale;
+
 public class CommandParser {
 
     public enum InputCommands {
@@ -202,6 +204,18 @@ public class CommandParser {
         }
         else{
             throw new InvalidInputException("Not a valid piece");
+        }
+    }
+
+    public boolean evalConfirmation(String answer) throws InvalidInputException {
+        if(answer.toLowerCase().equals("yes")){
+            return true;
+        }
+        else if(answer.toLowerCase().equals("no")){
+            return false;
+        }
+        else{
+            throw new InvalidInputException("Please answer with 'yes' or 'no'");
         }
     }
 }

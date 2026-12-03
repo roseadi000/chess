@@ -27,7 +27,16 @@ public class UI {
     }
 
     public String[] postlogin(Scanner scanner) {
+        System.out.println("Type a command or use 'help' to get started");
         var line = scanner.nextLine();
+        var result = line.split(" ");
+
+        return result;
+    }
+
+    public String[] resignConfirmation() {
+        System.out.println("Are you sure you want to resign (yes|no)?");
+        var line = new Scanner(System.in).nextLine();
         var result = line.split(" ");
 
         return result;
@@ -38,17 +47,17 @@ public class UI {
     }
 
     public void displayChessBoardWhite(ChessBoard board, Collection<ChessMove> moves){
-        String chessBoardEdge = "\u001b[30;103;1m\u2003      " +
+        String chessBoardEdge = "\u001b[30;100;1m\u2003      " +
                 "a\u2003   b\u2003   c\u2003   d\u2003   e\u2003   f\u2003   g\u2003   h       \u001b[0m\n";
         int colorNum = 1;
         StringBuilder chessBoard = new StringBuilder(chessBoardEdge);
         for(int r = 8; r > 0; r--){
-            chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m", r));
+            chessBoard.append(String.format("\u001b[30;100;1m  %d  \u001b[0m", r));
             for(int c = 1; c < 9; c++){
                 chessBoard.append(getRowDisplay(board, colorNum, r, c, moves));
                 colorNum++;
             }
-            chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m\n", r));
+            chessBoard.append(String.format("\u001b[30;100;1m  %d  \u001b[0m\n", r));
             colorNum++;
         }
         chessBoard.append(chessBoardEdge);
@@ -61,17 +70,17 @@ public class UI {
     }
 
     public void displayChessBoardBlack(ChessBoard board, Collection<ChessMove> moves){
-        String chessBoardEdge = "\u001b[30;103;1m\u2003      " +
+        String chessBoardEdge = "\u001b[30;100;1m\u2003      " +
                 "h\u2003   g\u2003   f\u2003   e\u2003   d\u2003   c\u2003   b\u2003   a       \u001b[0m\n";
         int colorNum = 1;
         StringBuilder chessBoard = new StringBuilder(chessBoardEdge);
         for(int r = 1; r < 9; r++){
-            chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m", r));
+            chessBoard.append(String.format("\u001b[30;100;1m  %d  \u001b[0m", r));
             for(int c = 8; c > 0; c--){
                 chessBoard.append(getRowDisplay(board, colorNum, r, c, moves));
                 colorNum++;
             }
-            chessBoard.append(String.format("\u001b[30;103;1m  %d  \u001b[0m\n", r));
+            chessBoard.append(String.format("\u001b[30;100;1m  %d  \u001b[0m\n", r));
             colorNum++;
         }
         chessBoard.append(chessBoardEdge);
@@ -90,10 +99,10 @@ public class UI {
                 squareColorCode = 103;
             }
             else if(square == Squares.CURRENT_HIGHLIGHT){
-                squareColorCode = 104;
+                squareColorCode = 102;
             }
             else {
-                squareColorCode = 105;
+                squareColorCode = 47;
             }
         }
         else{
@@ -101,17 +110,17 @@ public class UI {
                 squareColorCode = 43;
             }
             else if(square == Squares.CURRENT_HIGHLIGHT){
-                squareColorCode = 104;
+                squareColorCode = 102;
             }
             else {
-                squareColorCode = 100;
+                squareColorCode = 40;
             }
         }
         if(piece != null) {
             if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                pieceColorCode = 30;
+                pieceColorCode = 35;
             } else {
-                pieceColorCode = 30;
+                pieceColorCode = 34;
             }
         }
         return String.format("\u001b[%d;%d;1m %s \u001b[0m", pieceColorCode, squareColorCode, pieceCode);
@@ -149,39 +158,21 @@ public class UI {
             return EMPTY;
         }
         else if(piece.getPieceType() == ChessPiece.PieceType.BISHOP) {
-            if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                return WHITE_BISHOP;
-            }
             return BLACK_BISHOP;
         }
         else if(piece.getPieceType() == ChessPiece.PieceType.KING){
-            if(piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                return WHITE_KING;
-            }
             return BLACK_KING;
         }
         else if(piece.getPieceType() == ChessPiece.PieceType.KNIGHT){
-            if(piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                return WHITE_KNIGHT;
-            }
             return BLACK_KNIGHT;
         }
         else if(piece.getPieceType() == ChessPiece.PieceType.PAWN){
-            if(piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                return WHITE_PAWN;
-            }
             return BLACK_PAWN;
         }
         else if(piece.getPieceType() == ChessPiece.PieceType.QUEEN){
-            if(piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                return WHITE_QUEEN;
-            }
             return BLACK_QUEEN;
         }
         else{
-            if(piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-                return WHITE_ROOK;
-            }
             return BLACK_ROOK;
         }
     }
