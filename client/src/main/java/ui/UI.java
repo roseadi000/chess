@@ -33,15 +33,6 @@ public class UI {
         return result;
     }
 
-    public String getPromotionPiece() {
-        System.out.println("Please enter a promotion piece");
-        Scanner scanner = new Scanner(System.in);
-        var line = scanner.nextLine();
-        var result = line.split(" ");
-
-        return result[0];
-    }
-
     public void displayChessBoardWhite(ChessBoard board){
         displayChessBoardWhite(board, List.of());
     }

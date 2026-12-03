@@ -116,8 +116,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
                 String pieceMessage = String.format("Error: Not your piece. You team is %s", color);
                 ServerMessage pieceErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, pieceMessage);
                 cm.broadcastOne(gameID, connection, new Gson().toJson(pieceErrorMessage));
+                return;
             }
-
+            if(checkForPromotion(move, gameData)){
+                if(move.getPromotionPiece() == null){
+                    String promotionMessage = "Error: Move requires a promotion. Please enter use 'make_move <start_pos> <end pos> <piece type>";
+                    ServerMessage promotionErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, promotionMessage);
+                    cm.broadcastOne(gameID, connection, new Gson().toJson(promotionErrorMessage));
+                    return;
+                }
+            }
 
             webSocketService.makeMove(gameID, move);
 
@@ -289,5 +297,21 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         else{
             return false;
         }
+    }
+
+    private boolean checkForPromotion(ChessMove move, GameData gameData) {
+        ChessPosition startPos = new ChessPosition(move.getStartPosition().getRow(), move.getStartPosition().getColumn());
+        ChessPosition endPos = new ChessPosition(move.getEndPosition().getRow(), move.getEndPosition().getColumn());
+        ChessPiece piece = gameData.game().getBoard().getPiece(startPos);
+
+        if(piece.getPieceType() == ChessPiece.PieceType.PAWN){
+            if(endPos.getRow() == 8 && piece.getTeamColor() == ChessGame.TeamColor.WHITE){
+                return true;
+            }
+            else if(endPos.getRow() == 1 && piece.getTeamColor() == ChessGame.TeamColor.BLACK){
+                return true;
+            }
+        }
+        return false;
     }
 }

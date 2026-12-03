@@ -513,12 +513,7 @@ public class ServerFacade implements ServerMessageObserver{
 
                 ChessPiece.PieceType piece;
                 if(input.length < 4) {
-                    if(!checkForPromotion(end)) {
-                        piece = null;
-                    }
-                    else{
-                        piece = getChessPiece(ui.getPromotionPiece());
-                    }
+                    piece = null;
                 }
                 else {
                     piece = getChessPiece(input[3]);
@@ -533,17 +528,5 @@ public class ServerFacade implements ServerMessageObserver{
             }
             return result;
         }
-
-       private boolean checkForPromotion(ChessPosition pos) {
-            if(state == States.PLAYING_WHITE && pos.getRow() == 8){
-                return true;
-            }
-            else if(state == States.PLAYING_BLACK && pos.getRow() == 1){
-                return true;
-            }
-            else{
-                return false;
-            }
-       }
 
 }
