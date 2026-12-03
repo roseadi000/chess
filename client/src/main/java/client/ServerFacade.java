@@ -248,23 +248,16 @@ public class ServerFacade implements ServerMessageObserver{
         public String highlightValidMoves(ChessPosition pos){
             String result = "";
             Collection<ChessMove> moves = game.validMoves(pos);
-            if(state == States.PLAYING_WHITE){
-                if(game.getBoard().getPiece(pos).getTeamColor() == ChessGame.TeamColor.WHITE) {
-                    ui.displayChessBoardWhite(game.getBoard(), moves);
-                    result = "Highlighted Valid Moves";
-                }
-                else{
-                    result = "Not your piece. Please select a white piece";
-                }
+            if(game.getBoard().getPiece(pos) == null){
+                result = "Error: Square is empty. Please choose a position with a piece";
             }
-            else{
-                if(game.getBoard().getPiece(pos).getTeamColor() == ChessGame.TeamColor.BLACK){
+            else if(state == States.PLAYING_BLACK){
                     ui.displayChessBoardBlack(game.getBoard(), moves);
                     result = "Highlighted Valid Moves";
-                }
-                else {
-                    result = "Not your piece. Please select a black piece";
-                }
+            }
+            else{
+                    ui.displayChessBoardWhite(game.getBoard(), moves);
+                    result = "Highlighted Valid Moves";
 
             }
 
@@ -364,12 +357,20 @@ public class ServerFacade implements ServerMessageObserver{
         private void evalGameCommand(CommandParser.InputCommands command, String[] input){
             String result = "";
             if (command == CommandParser.InputCommands.HELP){
-                result = """
-                        redraw - Redraws the board
-                        leave - leave the game
-                        make_move <piece position> <end position> - make a move
-                        resign - Forfeit the game
-                        highlight <piece position> - highlights legal moves for a specific piece""";
+                if(state == States.OBSERVING){
+                    result = """
+                            redraw - Redraws the board
+                            leave - leave the game
+                            highlight <piece position> - highlights legal moves for a specific piece""";
+                }
+                else {
+                    result = """
+                            redraw - Redraws the board
+                            leave - leave the game
+                            make_move <piece position> <end position> - make a move
+                            resign - Forfeit the game
+                            highlight <piece position> - highlights legal moves for a specific piece""";
+                }
             }
             else if(command == CommandParser.InputCommands.REDRAW_CHESS_BOARD){
                 if(state == States.PLAYING_BLACK) {

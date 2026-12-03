@@ -150,10 +150,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
 
                 String checkmateMessage;
                 if(teamColor == ChessGame.TeamColor.WHITE){
-                    checkmateMessage = String.format("Checkmate! %s wins!", newGameData.blackUsername());
+                    checkmateMessage = String.format("%s is in Checkmate!", newGameData.whiteUsername());
                 }
                 else{
-                    checkmateMessage = String.format("Checkmate! %s wins!", newGameData.whiteUsername());
+                    checkmateMessage = String.format("%s is in Checkmate!", newGameData.blackUsername());
                 }
 
                 ServerMessage checkmateNotification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, checkmateMessage,
