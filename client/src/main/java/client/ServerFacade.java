@@ -286,13 +286,6 @@ public class ServerFacade implements ServerMessageObserver{
         else if(message.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION) {
             NotificationMessage notificationMessage = (NotificationMessage) message;
             ui.printMessage(notificationMessage.getMessage());
-
-            /*if(notificationMessage.getNotificationCase() == NotificationMessage.NotificationCase.CHECKMATE){
-                state = States.OBSERVING;
-            }
-            else if(notificationMessage.getNotificationCase() == NotificationMessage.NotificationCase.STALEMATE){
-                state = States.OBSERVING;
-            }*/
         }
         else if(message.getServerMessageType() == ServerMessage.ServerMessageType.ERROR){
             ErrorMessage errorMessage = (ErrorMessage) message;
@@ -476,35 +469,6 @@ public class ServerFacade implements ServerMessageObserver{
             }
         }
 
-        private ChessPiece.PieceType getChessPiece(String piece) throws InvalidInputException {
-            piece = piece.toLowerCase();
-
-            if(piece.equals("bishop")) {
-                return ChessPiece.PieceType.BISHOP;
-            }
-            else if(piece.equals("king")) {
-                return ChessPiece.PieceType.KING;
-            }
-            else if(piece.equals("knight")){
-                return ChessPiece.PieceType.KNIGHT;
-            }
-            else if(piece.equals("pawn")){
-                return ChessPiece.PieceType.PAWN;
-            }
-            else if(piece.equals("queen")) {
-                return ChessPiece.PieceType.QUEEN;
-            }
-            else if(piece.equals("rook")){
-                return ChessPiece.PieceType.ROOK;
-            }
-            else if(piece.equals("null")) {
-                return null;
-            }
-            else{
-                throw new InvalidInputException("Not a valid piece");
-            }
-        }
-
         private String makeMove(String[] input){
             String result;
             try {
@@ -516,7 +480,7 @@ public class ServerFacade implements ServerMessageObserver{
                     piece = null;
                 }
                 else {
-                    piece = getChessPiece(input[3]);
+                    piece = new CommandParser().getChessPiece(input[3]);
                 }
 
                 ChessMove move = new ChessMove(start, end, piece);
@@ -528,5 +492,4 @@ public class ServerFacade implements ServerMessageObserver{
             }
             return result;
         }
-
 }

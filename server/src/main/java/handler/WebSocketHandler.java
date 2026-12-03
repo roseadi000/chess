@@ -35,6 +35,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
         ctx.enableAutomaticPings();
     }
 
+    @Override
     public void handleMessage(WsMessageContext ctx) {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
 
@@ -100,10 +101,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             GameData gameData = webSocketService.getGame(authToken, gameID);
             String color = getUserColor(user, gameData);
 
-            if(gameData.game().getIsOver()){
-                String overMessage = "Error: Invalid move. Game has ended";
-                ServerMessage overErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, overMessage);
-                cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
+            if(checkGameOver(gameID, connection, gameData)){
                 return;
             }
             if(color.equals("OBSERVER")){
@@ -203,10 +201,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             String user = webSocketService.getUser(authToken);
             GameData gameData = webSocketService.getGame(authToken, gameID);
 
-            if(gameData.game().getIsOver()){
-                String overMessage = "Error: Invalid move. Game has ended";
-                ServerMessage overErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, overMessage);
-                cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
+            if (checkGameOver(gameID, connection, gameData)) {
                 return;
             }
 
@@ -223,6 +218,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler {
             ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
             cm.broadcastOne(gameID, connection, new Gson().toJson(errorMessage));
         }
+    }
+
+    private boolean checkGameOver(int gameID, Connection connection, GameData gameData) {
+        if(gameData.game().getIsOver()){
+            String overMessage = "Error: Invalid move. Game has ended";
+            ServerMessage overErrorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, overMessage);
+            cm.broadcastOne(gameID, connection, new Gson().toJson(overErrorMessage));
+            return true;
+        }
+        return false;
     }
 
     private String getUserColor(String username, GameData gameData) {

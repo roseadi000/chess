@@ -1,5 +1,6 @@
 package client;
 
+import chess.ChessPiece;
 import chess.ChessPosition;
 import exceptions.FieldEmptyException;
 import exceptions.InvalidInputException;
@@ -173,5 +174,34 @@ public class CommandParser {
         }
 
         return new ChessPosition(rowPos, colPos);
+    }
+
+    public ChessPiece.PieceType getChessPiece(String piece) throws InvalidInputException {
+        piece = piece.toLowerCase();
+
+        if(piece.equals("bishop")) {
+            return ChessPiece.PieceType.BISHOP;
+        }
+        else if(piece.equals("king")) {
+            return ChessPiece.PieceType.KING;
+        }
+        else if(piece.equals("knight")){
+            return ChessPiece.PieceType.KNIGHT;
+        }
+        else if(piece.equals("pawn")){
+            return ChessPiece.PieceType.PAWN;
+        }
+        else if(piece.equals("queen")) {
+            return ChessPiece.PieceType.QUEEN;
+        }
+        else if(piece.equals("rook")){
+            return ChessPiece.PieceType.ROOK;
+        }
+        else if(piece.equals("null")) {
+            return null;
+        }
+        else{
+            throw new InvalidInputException("Not a valid piece");
+        }
     }
 }
